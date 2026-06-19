@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaskIQ — Cognitive Load Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#02040a;--bg2:#060d1a;--bg3:#0a1628;
+  --panel:rgba(6,18,40,0.85);--border:rgba(0,212,255,0.12);--border2:rgba(0,212,255,0.25);
+  --neon:#00d4ff;--neon2:#00ff9d;--neon3:#ff6b35;--neon4:#c855ff;
+  --warn:#ffb800;--danger:#ff3b5c;--text:#e0f0ff;--muted:#4a6a8a;
+  --display:'Orbitron',monospace;--body:'Rajdhani',sans-serif;--mono:'Share Tech Mono',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;}
+.bg-canvas{position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 120% 80% at -10% 50%,rgba(0,212,255,0.04) 0%,transparent 60%),
+    radial-gradient(ellipse 80% 120% at 110% 50%,rgba(200,85,255,0.04) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 60% at 50% 100%,rgba(0,255,157,0.03) 0%,transparent 50%);}
+.grid-lines{position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);
+  background-size:60px 60px;animation:gridScroll 20s linear infinite;}
+@keyframes gridScroll{0%{background-position:0 0}100%{background-position:60px 60px}}
+.scanline{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);}
+
+/* ─── LOGIN SCREEN ─── */
+#login-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;}
+.login-box{
+  background:linear-gradient(135deg,rgba(6,13,26,0.98),rgba(10,22,40,0.98));
+  border:1px solid var(--border2);border-radius:20px;padding:40px 44px;width:420px;
+  box-shadow:0 0 80px rgba(0,212,255,0.1),0 40px 80px rgba(0,0,0,0.7);
+  position:relative;overflow:hidden;
+}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--neon),transparent);}
+.login-logo{font-family:var(--display);font-size:28px;font-weight:900;letter-spacing:4px;
+  background:linear-gradient(135deg,var(--neon),var(--neon4));-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-align:center;margin-bottom:4px;}
+.login-sub{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:3px;text-align:center;margin-bottom:32px;}
+.role-tabs{display:flex;gap:0;border:1px solid var(--border2);border-radius:8px;overflow:hidden;margin-bottom:24px;}
+.role-tab{flex:1;padding:10px;text-align:center;cursor:pointer;font-family:var(--mono);font-size:11px;
+  letter-spacing:1px;color:var(--muted);background:transparent;border:none;transition:all 0.2s;}
+.role-tab.active{background:rgba(0,212,255,0.15);color:var(--neon);font-weight:700;}
+.login-err{font-family:var(--mono);font-size:11px;color:var(--danger);margin-top:10px;min-height:18px;text-align:center;}
+
+/* ─── LAYOUT ─── */
+.layout{position:relative;z-index:1;display:flex;height:100vh;}
+.sidebar{width:220px;flex-shrink:0;background:rgba(2,8,20,0.95);border-right:1px solid var(--border2);
+  display:flex;flex-direction:column;backdrop-filter:blur(20px);position:relative;overflow:hidden;}
+.sidebar::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--neon),transparent);animation:scanH 3s ease-in-out infinite;}
+@keyframes scanH{0%,100%{opacity:0.3}50%{opacity:1}}
+.logo-area{padding:24px 20px 20px;border-bottom:1px solid var(--border);}
+.logo-name{font-family:var(--display);font-size:22px;font-weight:900;letter-spacing:3px;
+  background:linear-gradient(135deg,var(--neon),var(--neon4));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-tag{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:4px;}
+.server-status{display:flex;align-items:center;gap:6px;margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--neon2);}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--neon2);box-shadow:0 0 6px var(--neon2);animation:dotPulse 2s infinite;}
+@keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:0.6}}
+.nav{flex:1;padding:12px 10px;overflow-y:auto;}
+.nav-section{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;padding:12px 10px 6px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13px;
+  font-weight:600;color:var(--muted);transition:all 0.25s;margin-bottom:3px;position:relative;border:1px solid transparent;letter-spacing:0.5px;}
+.nav-item:hover{color:var(--neon);background:rgba(0,212,255,0.06);border-color:var(--border);}
+.nav-item.active{color:var(--neon);background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.3);box-shadow:inset 3px 0 0 var(--neon),0 0 20px rgba(0,212,255,0.1);}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:rgba(255,59,92,0.2);color:var(--danger);border:1px solid rgba(255,59,92,0.4);border-radius:99px;padding:1px 7px;font-family:var(--mono);font-size:9px;font-weight:700;}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.8;}
+.user-chip{background:rgba(0,212,255,0.08);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;margin-bottom:8px;cursor:pointer;}
+.user-chip:hover{background:rgba(255,59,92,0.1);border-color:rgba(255,59,92,0.3);}
+.user-chip-name{font-weight:700;font-size:12px;color:var(--text);}
+.user-chip-role{font-family:var(--mono);font-size:9px;color:var(--neon);margin-top:2px;}
+
+/* ─── MAIN ─── */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;}
+.topbar{padding:16px 28px;border-bottom:1px solid var(--border);background:rgba(2,8,20,0.8);
+  backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;flex-shrink:0;}
+.topbar-left{display:flex;flex-direction:column;gap:3px;}
+.page-title{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:2px;}
+.page-title .accent{color:var(--neon);}
+.page-subtitle{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px;}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+
+/* ─── BUTTONS ─── */
+.btn{padding:8px 18px;border-radius:6px;font-family:var(--body);font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s;letter-spacing:1px;text-transform:uppercase;position:relative;overflow:hidden;}
+.btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);opacity:0;transition:opacity 0.2s;}
+.btn:hover::before{opacity:1;}
+.btn-neon{background:transparent;color:var(--neon);border:1px solid var(--neon);box-shadow:0 0 10px rgba(0,212,255,0.2),inset 0 0 10px rgba(0,212,255,0.05);}
+.btn-neon:hover{background:rgba(0,212,255,0.1);box-shadow:0 0 20px rgba(0,212,255,0.4),inset 0 0 20px rgba(0,212,255,0.1);transform:translateY(-1px);}
+.btn-solid{background:linear-gradient(135deg,var(--neon),#0088cc);color:#000;font-weight:800;box-shadow:0 0 20px rgba(0,212,255,0.3);}
+.btn-solid:hover{box-shadow:0 0 30px rgba(0,212,255,0.6);transform:translateY(-1px);}
+.btn-solid:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-danger{background:rgba(255,59,92,0.1);color:var(--danger);border:1px solid rgba(255,59,92,0.3);}
+.btn-danger:hover{background:rgba(255,59,92,0.2);box-shadow:0 0 15px rgba(255,59,92,0.3);}
+.btn-success{background:rgba(0,255,157,0.1);color:var(--neon2);border:1px solid rgba(0,255,157,0.3);}
+.btn-success:hover{background:rgba(0,255,157,0.2);box-shadow:0 0 15px rgba(0,255,157,0.3);}
+.btn-ghost{background:rgba(255,255,255,0.04);color:var(--text);border:1px solid var(--border2);}
+.btn-ghost:hover{border-color:var(--neon);color:var(--neon);}
+.btn-purple{background:rgba(200,85,255,0.1);color:var(--neon4);border:1px solid rgba(200,85,255,0.3);}
+.btn-purple:hover{background:rgba(200,85,255,0.2);box-shadow:0 0 15px rgba(200,85,255,0.3);}
+
+/* ─── CONTENT ─── */
+.content{padding:24px 28px;flex:1;}
+.page{display:none;animation:pageIn 0.35s ease;}
+.page.active{display:block;}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ─── STAT CARDS ─── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden;transition:all 0.3s;cursor:default;backdrop-filter:blur(10px);}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--stat-color,var(--neon));box-shadow:0 0 10px var(--stat-color,var(--neon));}
+.stat:hover{border-color:var(--stat-color,var(--neon));transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,0.4),0 0 20px rgba(0,212,255,0.08);}
+.stat-corner{position:absolute;bottom:12px;right:14px;font-size:26px;opacity:0.12;}
+.stat-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.stat-val{font-family:var(--display);font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1;color:var(--stat-color,var(--neon));text-shadow:0 0 20px var(--stat-color,var(--neon));}
+.stat-desc{font-size:11px;color:var(--muted);margin-top:6px;font-weight:500;}
+
+/* ─── PANELS ─── */
+.panels{display:grid;gap:16px;}
+.panels-2{grid-template-columns:1fr 1fr;}
+.panels-3{grid-template-columns:2fr 1fr;}
+.panels-1{grid-template-columns:1fr;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;backdrop-filter:blur(10px);}
+.panel-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.panel-title{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text);}
+.ptdot{width:7px;height:7px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon);}
+.panel-body{padding:18px 20px;}
+
+/* ─── CHART ─── */
+.chart-area{display:flex;align-items:flex-end;gap:6px;height:160px;padding:0 8px 0 8px;overflow-x:auto;overflow-y:visible;min-width:0;scroll-behavior:smooth;}
+.chart-area::-webkit-scrollbar{height:5px;}
+.chart-area::-webkit-scrollbar-thumb{background:rgba(0,212,255,0.35);border-radius:99px;}
+.chart-area::-webkit-scrollbar-track{background:rgba(255,255,255,0.03);border-radius:99px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;}
+.bar{width:100%;border-radius:4px 4px 0 0;position:relative;cursor:pointer;transition:all 0.8s cubic-bezier(0.34,1.56,0.64,1);min-height:3px;}
+.bar::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:10px;padding:4px 8px;border-radius:4px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:10;}
+.bar:hover{filter:brightness(1.3);}
+.bar:hover::after{opacity:1;}
+.bar-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chart-legend{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;color:var(--muted);}
+.legend-dot{width:8px;height:8px;border-radius:2px;}
+
+/* ─── TABLE ─── */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;padding:0 12px 10px;text-align:left;font-weight:500;border-bottom:1px solid var(--border);}
+.tbl td{padding:10px 12px;border-bottom:1px solid rgba(0,212,255,0.05);vertical-align:middle;}
+.tbl tr:hover td{background:rgba(0,212,255,0.03);}
+.tbl tr:last-child td{border-bottom:none;}
+.emp-nm{font-weight:700;font-size:14px;font-family:var(--body);}
+.emp-rl{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:1px;}
+
+/* ─── LOAD BAR ─── */
+.loadbar-wrap{min-width:130px;}
+.loadbar-track{height:5px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;margin-bottom:4px;}
+.loadbar-fill{height:100%;border-radius:99px;transition:width 1.2s cubic-bezier(0.4,0,0.2,1);position:relative;}
+.loadbar-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:4px;background:rgba(255,255,255,0.8);border-radius:99px;filter:blur(2px);}
+.loadbar-num{font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+/* ─── BADGES ─── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+.badge-high{background:rgba(255,59,92,0.15);color:var(--danger);border:1px solid rgba(255,59,92,0.3);box-shadow:0 0 8px rgba(255,59,92,0.15);}
+.badge-mod{background:rgba(255,184,0,0.15);color:var(--warn);border:1px solid rgba(255,184,0,0.3);}
+.badge-low{background:rgba(0,255,157,0.1);color:var(--neon2);border:1px solid rgba(0,255,157,0.25);}
+.badge-info{background:rgba(0,212,255,0.1);color:var(--neon);border:1px solid rgba(0,212,255,0.2);}
+.badge-purple{background:rgba(200,85,255,0.1);color:var(--neon4);border:1px solid rgba(200,85,255,0.2);}
+
+/* ─── ALERT CARDS ─── */
+.alert-card{border:1px solid var(--border);border-radius:10px;padding:14px 14px 14px 18px;margin-bottom:8px;position:relative;transition:all 0.2s;overflow:hidden;}
+.alert-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac,var(--neon));box-shadow:2px 0 10px var(--ac,var(--neon));}
+.alert-card:hover{border-color:var(--ac,var(--neon));transform:translateX(3px);}
+.ac-name{font-weight:700;font-size:14px;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;}
+.ac-msg{font-size:12px;color:var(--muted);line-height:1.5;}
+.ac-sug{font-family:var(--mono);font-size:10px;color:var(--neon);margin-top:8px;display:flex;align-items:center;gap:4px;}
+
+/* ─── FORMS ─── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-full{grid-column:1/-1;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fl{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;}
+.fi{background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:6px;padding:9px 12px;color:var(--text);font-family:var(--body);font-size:13px;font-weight:500;outline:none;transition:all 0.2s;width:100%;}
+.fi:focus{border-color:var(--neon);background:rgba(0,212,255,0.07);box-shadow:0 0 0 3px rgba(0,212,255,0.08),0 0 15px rgba(0,212,255,0.1);}
+.fi::placeholder{color:var(--muted);}
+select.fi option{background:var(--bg3);color:var(--text);}
+
+/* ─── CLI METER ─── */
+.cli-meter{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:12px;}
+.cli-score-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px;}
+.cli-score-num{font-family:var(--display);font-size:28px;font-weight:900;letter-spacing:-1px;}
+.cli-track{height:8px;border-radius:99px;position:relative;background:linear-gradient(90deg,var(--neon2),var(--warn),var(--danger));margin-bottom:12px;overflow:visible;}
+.cli-needle{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:white;border:2px solid var(--bg);transform:translate(-50%,-50%);transition:left 1.2s cubic-bezier(0.4,0,0.2,1);box-shadow:0 0 10px rgba(255,255,255,0.6);}
+.cli-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.cli-item{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:10px;}
+.cli-item-lbl{color:var(--muted);margin-bottom:2px;}
+.cli-item-val{color:var(--text);font-weight:700;font-size:13px;}
+
+/* ─── MODAL ─── */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,4,12,0.85);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:linear-gradient(135deg,rgba(6,13,26,0.98),rgba(10,22,40,0.98));border:1px solid var(--border2);border-radius:16px;padding:28px;width:500px;max-width:95vw;box-shadow:0 0 60px rgba(0,212,255,0.1),0 40px 80px rgba(0,0,0,0.6);animation:modalPop 0.3s cubic-bezier(0.34,1.56,0.64,1);position:relative;overflow:hidden;}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent);}
+@keyframes modalPop{from{opacity:0;transform:scale(0.92) translateY(20px)}to{opacity:1;transform:none}}
+.modal-title{font-family:var(--display);font-size:16px;font-weight:800;letter-spacing:2px;margin-bottom:22px;display:flex;align-items:center;gap:10px;}
+.modal-title .accent{color:var(--neon);}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+
+/* ─── TOAST ─── */
+.toasts{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:rgba(6,13,26,0.97);border:1px solid var(--border);border-radius:8px;padding:12px 18px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;animation:toastIn 0.3s ease;box-shadow:0 8px 30px rgba(0,0,0,0.5);min-width:260px;max-width:360px;font-family:var(--body);}
+.toast.ok{border-left:3px solid var(--neon2);color:var(--neon2);}
+.toast.err{border-left:3px solid var(--danger);color:var(--danger);}
+.toast.info{border-left:3px solid var(--neon);color:var(--neon);}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* ─── EMPTY / LOADER ─── */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;font-weight:500;}
+.empty-ico{font-size:36px;margin-bottom:10px;opacity:0.3;}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,212,255,0.2);border-top-color:var(--neon);border-radius:50%;animation:spinR 0.7s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spinR{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(0,212,255,0.2);border-radius:99px;}
+
+/* ─── RISK LIST ─── */
+.risk-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(0,212,255,0.06);}
+.risk-item:last-child{border-bottom:none;}
+.or-item{display:flex;align-items:center;justify-content:space-between;padding:12px;background:rgba(255,59,92,0.06);border:1px solid rgba(255,59,92,0.2);border-radius:8px;margin-bottom:8px;}
+
+/* ─── PROJECT CARDS ─── */
+.proj-card{background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:12px;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;}
+.proj-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--neon4);box-shadow:2px 0 10px rgba(200,85,255,0.4);}
+.proj-card:hover{border-color:var(--neon4);transform:translateX(3px);}
+.proj-card.selected{border-color:var(--neon4);background:rgba(200,85,255,0.06);}
+.proj-name{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:1px;margin-bottom:4px;}
+.proj-desc{font-size:12px;color:var(--muted);margin-bottom:10px;}
+.proj-meta{display:flex;gap:10px;flex-wrap:wrap;}
+
+/* ─── MEMBER CARDS ─── */
+.member-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(0,212,255,0.05);}
+.member-row:last-child{border-bottom:none;}
+
+/* ─── OPTIMIZER ─── */
+.task-pick-card{background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:all 0.2s;}
+.task-pick-card:hover{border-color:var(--neon);background:rgba(0,212,255,0.08);}
+.task-pick-card.selected{border-color:var(--neon);background:rgba(0,212,255,0.12);box-shadow:0 0 15px rgba(0,212,255,0.15);}
+.task-pick-card.selected::after{content:'✓ SELECTED';font-family:var(--mono);font-size:8px;color:var(--neon);display:block;margin-top:6px;letter-spacing:2px;}
+.candidate-card{background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:10px;padding:14px 16px;cursor:pointer;transition:all 0.25s;position:relative;}
+.candidate-card:hover{border-color:var(--neon2);background:rgba(0,255,157,0.04);transform:translateX(4px);}
+.candidate-card.selected{border-color:var(--neon2);background:rgba(0,255,157,0.08);box-shadow:0 0 20px rgba(0,255,157,0.1),inset 3px 0 0 var(--neon2);}
+.candidate-rank{font-family:var(--display);font-size:22px;font-weight:900;color:var(--muted);width:32px;text-align:center;flex-shrink:0;}
+.candidate-card.selected .candidate-rank{color:var(--neon2);}
+.candidate-card:nth-child(1) .candidate-rank{color:var(--neon);}
+.confirm-panel{background:linear-gradient(135deg,rgba(200,85,255,0.08),rgba(0,212,255,0.05));border:1px solid rgba(200,85,255,0.3);border-radius:14px;padding:20px;margin-top:16px;animation:pageIn 0.3s ease;}
+.step-hint{font-family:var(--mono);font-size:10px;color:var(--neon4);letter-spacing:2px;text-align:center;padding:12px;border:1px dashed rgba(200,85,255,0.2);border-radius:8px;margin-top:12px;}
+
+/* ─── EMP DASHBOARD ─── */
+.emp-dash-load{background:linear-gradient(135deg,rgba(0,212,255,0.08),rgba(200,85,255,0.05));border:1px solid var(--border2);border-radius:16px;padding:24px;margin-bottom:20px;text-align:center;}
+.emp-dash-score{font-family:var(--display);font-size:56px;font-weight:900;letter-spacing:-2px;line-height:1;}
+.emp-task-card{background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:8px;transition:all 0.2s;}
+.emp-task-card:hover{border-color:var(--neon);background:rgba(0,212,255,0.04);}
+</style>
+</head>
+<body>
+<div class="bg-canvas"></div>
+<div class="grid-lines"></div>
+<div class="scanline"></div>
+
+<!-- ══════════ LOGIN SCREEN ══════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">TASKIQ</div>
+    <div class="login-sub">Cognitive Load Intelligence</div>
+    <div class="role-tabs">
+      <button class="role-tab active" id="tab-mgr" onclick="switchTab('manager')">🧑‍💼 Manager</button>
+      <button class="role-tab" id="tab-emp" onclick="switchTab('employee')">👤 Employee</button>
+    </div>
+    <div class="fg" style="margin-bottom:14px">
+      <label class="fl">User ID</label>
+      <input id="login-userid" class="fi" placeholder="e.g. manager1 or emp01" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="fg" style="margin-bottom:20px">
+      <label class="fl">Password</label>
+      <input id="login-password" class="fi" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn btn-solid" style="width:100%;padding:12px;font-size:14px" onclick="doLogin()" id="login-btn">LOGIN →</button>
+    <div class="login-err" id="login-err"></div>
+
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div class="layout" id="app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <div class="logo-name">TASKIQ</div>
+      <div class="logo-tag">Cognitive Load Intelligence</div>
+      <div class="server-status"><div class="pulse-dot"></div><span id="srv-status">Online ✓</span></div>
+    </div>
+    <nav class="nav" id="sidebar-nav"><!-- built by JS --></nav>
+    <div class="sidebar-footer">
+      <div class="user-chip" onclick="logout()">
+        <div class="user-chip-name" id="sb-username">—</div>
+        <div class="user-chip-role" id="sb-userrole">—</div>
+        <div style="font-size:9px;color:var(--danger);margin-top:4px">⏻ Click to Logout</div>
+      </div>
+      <div id="sb-time" style="color:var(--neon);opacity:0.7"></div>
+      <div style="margin-top:4px;opacity:0.5">TaskIQ v3.0 · AI Powered</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="pg-title">OVERVIEW <span class="accent">DASHBOARD</span></div>
+        <div class="page-subtitle" id="pg-sub">Real-time cognitive load monitoring</div>
+      </div>
+      <div class="topbar-actions" id="topbar-actions"><!-- built by JS --></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ══════ MANAGER: DASHBOARD ══════ -->
+      <div class="page" id="page-dashboard">
+        <div class="stats-row" style="grid-template-columns:repeat(5,1fr)">
+          <div class="stat" style="--stat-color:var(--neon)"><div class="stat-corner">👥</div><div class="stat-lbl">Total Employees</div><div class="stat-val" id="s-emps">—</div><div class="stat-desc">Active in system</div></div>
+          <div class="stat" style="--stat-color:var(--neon4)"><div class="stat-corner">📁</div><div class="stat-lbl">My Projects</div><div class="stat-val" id="s-projs">—</div><div class="stat-desc">Assigned to you</div></div>
+          <div class="stat" style="--stat-color:var(--warn)"><div class="stat-corner">📋</div><div class="stat-lbl">Active Tasks</div><div class="stat-val" id="s-tasks">—</div><div class="stat-desc">Currently in progress</div></div>
+          <div class="stat" style="--stat-color:var(--danger)"><div class="stat-corner">⚠️</div><div class="stat-lbl">High Risk</div><div class="stat-val" id="s-risk">—</div><div class="stat-desc">Overloaded employees</div></div>
+          <div class="stat" style="--stat-color:var(--neon2)"><div class="stat-corner">📊</div><div class="stat-lbl">Avg CLI Score</div><div class="stat-val" id="s-avg">—</div><div class="stat-desc">Across all employees</div></div>
+        </div>
+        <div class="panels panels-3">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot"></span> COGNITIVE LOAD CHART</div><div class="badge badge-info" id="chart-lbl">0 employees</div></div>
+            <div class="panel-body">
+              <div class="chart-area" id="load-chart"><div class="empty"><div class="empty-ico">📊</div>Loading...</div></div>
+              <div class="chart-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--neon2)"></div>Low</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--warn)"></div>Moderate</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div>High Risk</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--danger);box-shadow:0 0 8px var(--danger)"></span> AT RISK</div><button class="btn btn-danger" style="font-size:9px;padding:5px 10px" onclick="generateAlerts()">SCAN</button></div>
+            <div class="panel-body" id="risk-list" style="max-height:250px;overflow-y:auto"><div class="empty"><div class="empty-ico">🛡️</div>Run scan</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ MANAGER: PROJECTS ══════ -->
+      <div class="page" id="page-projects">
+        <div class="panels panels-2">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title"><span class="ptdot" style="background:var(--neon4);box-shadow:0 0 8px var(--neon4)"></span> MY PROJECTS</div>
+              <span class="badge badge-purple" id="proj-count-badge">—</span>
+            </div>
+            <div class="panel-body" id="proj-list" style="max-height:70vh;overflow-y:auto"><div class="empty"><div class="empty-ico">📁</div>Loading...</div></div>
+          </div>
+          <div class="panel" id="proj-detail-panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot"></span> PROJECT DETAIL</div></div>
+            <div class="panel-body" id="proj-detail"><div class="empty"><div class="empty-ico">👈</div>Select a project</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ MANAGER: ASSIGN TASK ══════ -->
+      <div class="page" id="page-assign">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><span class="ptdot" style="background:var(--neon2);box-shadow:0 0 8px var(--neon2)"></span> ASSIGN TASK TO PROJECT MEMBER</div>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="fg">
+                <label class="fl">Select Project</label>
+                <select id="at-proj" class="fi" onchange="loadProjectMembers()"><option value="">— Select Project —</option></select>
+              </div>
+              <div class="fg">
+                <label class="fl">Select Member</label>
+                <select id="at-emp" class="fi"><option value="">— Select Member —</option></select>
+              </div>
+              <div class="fg form-full">
+                <label class="fl">Task Title</label>
+                <input id="at-title" class="fi" placeholder="e.g. Build Login Module"/>
+              </div>
+              <div class="fg">
+                <label class="fl">Complexity (1–10)</label>
+                <input id="at-complexity" class="fi" type="number" min="1" max="10" step="0.1" placeholder="6.5"/>
+              </div>
+              <div class="fg">
+                <label class="fl">Deadline (optional)</label>
+                <input id="at-deadline" class="fi" type="date"/>
+              </div>
+              <div class="fg">
+                <label class="fl">Status</label>
+                <select id="at-status" class="fi"><option value="active">Active</option><option value="pending">Pending</option></select>
+              </div>
+              <div class="fg">
+                <label class="fl">Emergency?</label>
+                <select id="at-emergency" class="fi"><option value="false">No — Normal</option><option value="true">Yes ⚠️ Emergency</option></select>
+              </div>
+            </div>
+            <div id="at-member-preview" style="margin-top:16px"></div>
+            <div style="margin-top:16px;display:flex;gap:10px">
+              <button class="btn btn-solid" style="flex:1;padding:12px" onclick="assignProjectTask()">✅ ASSIGN TASK</button>
+            </div>
+            <div id="at-result" style="margin-top:14px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ MANAGER: EMPLOYEES ══════ -->
+      <div class="page" id="page-employees">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title"><span class="ptdot"></span> ALL EMPLOYEES</div><div class="badge badge-info" id="emp-badge">Loading...</div></div>
+          <div id="emp-wrap" style="overflow-x:auto"><div class="empty" style="padding:40px"><div class="empty-ico">👤</div>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ══════ MANAGER: TASKS ══════ -->
+      <div class="page" id="page-tasks">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--neon4);box-shadow:0 0 8px var(--neon4)"></span> ALL TASKS</div><div class="badge badge-purple" id="task-badge">Loading...</div></div>
+          <div id="task-wrap" style="overflow-x:auto"><div class="empty" style="padding:40px"><div class="empty-ico">📋</div>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ══════ MANAGER: ALERTS ══════ -->
+      <div class="page" id="page-alerts">
+        <div class="panels panels-2">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--danger);box-shadow:0 0 8px var(--danger)"></span> ALERT FEED</div><button class="btn btn-success" style="font-size:9px;padding:5px 10px" onclick="generateAlerts()">⚡ GENERATE</button></div>
+            <div class="panel-body" id="alert-feed" style="max-height:480px;overflow-y:auto"><div class="empty"><div class="empty-ico">🔔</div>Click Generate to scan</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--warn)"></span> EMPLOYEE CHECK</div></div>
+            <div class="panel-body">
+              <div class="fg" style="margin-bottom:12px"><label class="fl">Employee ID</label><input id="alrt-id" class="fi" type="number" placeholder="e.g. 1"/></div>
+              <button class="btn btn-neon" style="width:100%;margin-bottom:8px" onclick="checkEmpAlerts()">CHECK ALERTS</button>
+              <div id="emp-alrt-res"></div>
+              <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:18px">
+                <div class="fl" style="margin-bottom:10px;display:block">CALCULATE CLI SCORE</div>
+                <div class="fg" style="margin-bottom:10px"><input id="cli-id" class="fi" type="number" placeholder="Employee ID"/></div>
+                <button class="btn btn-ghost" style="width:100%" onclick="calcCLI()">CALCULATE</button>
+                <div id="cli-res"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ MANAGER: OPTIMIZER ══════ -->
+      <div class="page" id="page-optimizer">
+        <div class="panels panels-1">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--neon4);box-shadow:0 0 8px var(--neon4)"></span> SMART REASSIGNMENT ENGINE</div><div class="badge badge-purple">AI POWERED v2</div></div>
+            <div class="panel-body">
+              <div style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6">Enter an overloaded employee ID. The system shows all candidates ranked by cognitive load — you pick the task and person, then confirm.</div>
+              <div style="display:flex;gap:12px;align-items:flex-end">
+                <div class="fg" style="flex:1"><label class="fl">Overloaded Employee ID</label><input id="opt-id" class="fi" type="number" placeholder="e.g. 1"/></div>
+                <button class="btn btn-solid" onclick="loadCandidates()" style="padding:9px 28px">🔍 LOAD CANDIDATES</button>
+                <button class="btn btn-ghost" onclick="resetOptimizer()" style="padding:9px 16px">↺ RESET</button>
+              </div>
+            </div>
+          </div>
+          <div id="opt-main-result"></div>
+          <div id="opt-confirm-area"></div>
+          <div id="opt-final-result"></div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--neon3);box-shadow:0 0 8px var(--neon3)"></span> REASSIGNMENT HISTORY</div><button class="btn btn-ghost" style="font-size:9px;padding:5px 10px" onclick="loadHistory()">↻ REFRESH</button></div>
+            <div class="panel-body" id="reassign-history" style="max-height:280px;overflow-y:auto"><div class="empty"><div class="empty-ico">📜</div>No reassignments yet</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--danger);box-shadow:0 0 8px var(--danger)"></span> OVERALL RISK SCAN</div></div>
+            <div class="panel-body">
+              <div style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6">Instantly identify every overloaded employee across the team.</div>
+              <button class="btn btn-danger" style="width:100%;margin-bottom:14px;font-size:12px;padding:12px" onclick="overallRisk()">⚠️ SCAN ALL EMPLOYEES</button>
+              <div id="or-result"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ EMPLOYEE: MY DASHBOARD ══════ -->
+      <div class="page" id="page-emp-home">
+        <div id="emp-home-content"><div class="empty"><div class="empty-ico">⚡</div>Loading your dashboard...</div></div>
+      </div>
+
+      <!-- ══════ EMPLOYEE: MY TASKS ══════ -->
+      <div class="page" id="page-emp-tasks">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--neon4);box-shadow:0 0 8px var(--neon4)"></span> MY ACTIVE TASKS</div><div class="badge badge-purple" id="my-task-badge">—</div></div>
+          <div id="my-tasks-wrap" style="padding:20px"><div class="empty"><div class="empty-ico">📋</div>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ══════ EMPLOYEE: MY PROJECTS ══════ -->
+      <div class="page" id="page-emp-projects">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title"><span class="ptdot" style="background:var(--neon2);box-shadow:0 0 8px var(--neon2)"></span> MY PROJECTS</div></div>
+          <div id="my-projects-wrap" style="padding:20px"><div class="empty"><div class="empty-ico">📁</div>Loading...</div></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODAL: ADD EMPLOYEE -->
+<div class="modal-overlay" id="modal-emp">
+  <div class="modal">
+    <div class="modal-title">➕ ADD <span class="accent">EMPLOYEE</span></div>
+    <div class="form-grid">
+      <div class="fg"><label class="fl">Full Name</label><input id="fn" class="fi" placeholder="Raj Kumar"/></div>
+      <div class="fg"><label class="fl">Role</label><input id="fr" class="fi" placeholder="Developer"/></div>
+      <div class="fg"><label class="fl">Capability Score (1–10)</label><input id="fc" class="fi" type="number" min="1" max="10" step="0.1" placeholder="7.5"/></div>
+      <div class="fg"><label class="fl">Performance Rating (1–10)</label><input id="fp" class="fi" type="number" min="1" max="10" step="0.1" placeholder="8.0"/></div>
+      <div class="fg form-full"><label class="fl">Delay History Score (0–10)</label><input id="fd" class="fi" type="number" min="0" max="10" step="0.1" placeholder="2.5"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('emp')">CANCEL</button>
+      <button class="btn btn-solid" onclick="createEmployee()">CREATE EMPLOYEE</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD TASK -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-title">📋 ADD <span class="accent">TASK</span></div>
+    <div class="form-grid">
+      <div class="fg form-full"><label class="fl">Task Title</label><input id="tt" class="fi" placeholder="Build Login Module"/></div>
+      <div class="fg"><label class="fl">Complexity (1–10)</label><input id="tc" class="fi" type="number" min="1" max="10" step="0.1" placeholder="6.5"/></div>
+      <div class="fg"><label class="fl">Assign To (Employee ID)</label><input id="ta" class="fi" type="number" placeholder="1"/></div>
+      <div class="fg"><label class="fl">Status</label><select id="ts" class="fi"><option value="active">Active</option><option value="pending">Pending</option><option value="done">Done</option></select></div>
+      <div class="fg"><label class="fl">Emergency?</label><select id="te" class="fi"><option value="false">No — Normal</option><option value="true">Yes ⚠️ Emergency</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('task')">CANCEL</button>
+      <button class="btn btn-solid" onclick="createTask()">CREATE TASK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const API = '';
+let currentPage = 'dashboard';
+let currentUser = null; // { role, id, name, userid, ... }
+let loginRole   = 'manager';
+
+// Optimizer state
+let selectedTask = null, selectedCandidate = null, overloadedEmpId = null;
+
+/* ─── SERVER HEALTH CHECK ─── */
+let _serverReady = false;
+async function checkServer(silent){
+  silent = silent === true;
+  const dot=document.querySelector('.pulse-dot');
+  const lbl=document.getElementById('srv-status');
+  try{
+    await fetch(`${API}/employees/`,{signal:AbortSignal.timeout(4000)});
+    _serverReady = true;
+    if(dot){ dot.style.background='var(--neon2)'; dot.style.boxShadow='0 0 6px var(--neon2)'; }
+    if(lbl) lbl.textContent='Online ✓';
+  } catch(e){
+    _serverReady = false;
+    if(!silent){
+      if(dot){ dot.style.background='var(--danger)'; dot.style.boxShadow='0 0 6px var(--danger)'; }
+      if(lbl) lbl.textContent='Offline ✗';
+    }
+  }
+}
+checkServer(true);
+setInterval(function(){ checkServer(false); }, 15000);
+
+/* ─── TIME ─── */
+function tick(){
+  const el=document.getElementById('sb-time');
+  if(el) el.textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(tick,1000); tick();
+
+/* ─── TOAST ─── */
+function toast(msg,type='info'){
+  const icons={ok:'✓',err:'✗',info:'◈'};
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span>${icons[type]||'◈'}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.style.opacity='0',3000);
+  setTimeout(()=>el.remove(),3400);
+}
+
+/* ─── HELPERS ─── */
+function lc(s){ return s>=80?'var(--danger)':s>=50?'var(--warn)':'var(--neon2)'; }
+function statusBadge(status){
+  if(!status) return '';
+  const s=status.toLowerCase();
+  if(s.includes('high')) return `<span class="badge badge-high">▲ HIGH RISK</span>`;
+  if(s.includes('moderate')) return `<span class="badge badge-mod">◆ MODERATE</span>`;
+  return `<span class="badge badge-low">▼ LOW LOAD</span>`;
+}
+function openModal(t){ document.getElementById('modal-'+t).classList.add('open'); }
+function closeModal(t){ document.getElementById('modal-'+t).classList.remove('open'); }
+
+/* ─── LOGIN ─── */
+function switchTab(role){
+  loginRole = role;
+  document.getElementById('tab-mgr').classList.toggle('active', role==='manager');
+  document.getElementById('tab-emp').classList.toggle('active', role==='employee');
+  document.getElementById('login-userid').placeholder = role==='manager'?'e.g. manager1':'e.g. emp01';
+}
+
+async function doLogin(){
+  const userid   = document.getElementById('login-userid').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const errEl    = document.getElementById('login-err');
+  const btn      = document.getElementById('login-btn');
+  if(!userid||!password){ errEl.textContent='Please enter userid and password'; return; }
+
+  btn.textContent='Logging in...'; btn.disabled=true; errEl.textContent='';
+
+  try{
+    const res = await fetch(`${API}/login/${loginRole}/`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({userid, password})
+    });
+    const data = await res.json();
+    if(!res.ok){ errEl.textContent = data.detail || 'Invalid credentials'; btn.textContent='LOGIN →'; btn.disabled=false; return; }
+
+    currentUser = data;
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    document.getElementById('sb-username').textContent = data.name;
+    document.getElementById('sb-userrole').textContent = data.role==='manager' ? '🧑‍💼 Manager' : `👤 ${data.emp_role||'Employee'}`;
+
+    buildNav();
+    if(data.role==='manager'){
+      setTimeout(()=>loadDashboard(), 300); // ✅ Small delay — ensures DOM is ready
+    } else {
+      renderEmpHome();
+    }
+
+    toast(`Welcome, ${data.name}! 👋`,'ok');
+  } catch(e){
+    errEl.textContent='Server not reachable. Make sure uvicorn is running.';
+  }
+  btn.textContent='LOGIN →'; btn.disabled=false;
+}
+
+function logout(){
+  currentUser=null;
+  _dashLoading=false; // ✅ Reset lock on logout
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-userid').value='';
+  document.getElementById('login-password').value='';
+  document.getElementById('login-err').textContent='';
+  toast('Logged out','info');
+}
+
+/* ─── NAV ─── */
+function buildNav(){
+  const nav = document.getElementById('sidebar-nav');
+  const actions = document.getElementById('topbar-actions');
+
+  if(currentUser.role==='manager'){
+    nav.innerHTML=`
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="nav('dashboard',this)"><span class="ni">⚡</span> Dashboard</div>
+      <div class="nav-item" onclick="nav('projects',this)"><span class="ni">📁</span> Projects</div>
+      <div class="nav-section">Work</div>
+      <div class="nav-item" onclick="nav('assign',this)"><span class="ni">➕</span> Assign Task</div>
+      <div class="nav-item" onclick="nav('employees',this)"><span class="ni">👥</span> Employees</div>
+      <div class="nav-item" onclick="nav('tasks',this)"><span class="ni">📋</span> Tasks</div>
+      <div class="nav-section">Intelligence</div>
+      <div class="nav-item" onclick="nav('alerts',this)"><span class="ni">🔔</span> Alerts<span class="nav-badge" id="nav-alert-count">0</span></div>
+      <div class="nav-item" onclick="nav('optimizer',this)"><span class="ni">🧠</span> Optimizer</div>`;
+
+    actions.innerHTML=`
+      <button class="btn btn-ghost" onclick="refreshCurrent()">↻ REFRESH</button>
+      <button class="btn btn-success" onclick="generateAlerts()">⚡ SCAN RISKS</button>
+      <button class="btn btn-neon" onclick="openModal('emp')">+ EMPLOYEE</button>
+      <button class="btn btn-solid" onclick="openModal('task')">+ TASK</button>`;
+  } else {
+    nav.innerHTML=`
+      <div class="nav-section">My Work</div>
+      <div class="nav-item active" onclick="nav('emp-home',this)"><span class="ni">⚡</span> My Dashboard</div>
+      <div class="nav-item" onclick="nav('emp-tasks',this)"><span class="ni">📋</span> My Tasks</div>
+      <div class="nav-item" onclick="nav('emp-projects',this)"><span class="ni">📁</span> My Projects</div>`;
+
+    actions.innerHTML=`<button class="btn btn-ghost" onclick="renderEmpHome()">↻ REFRESH</button>`;
+  }
+}
+
+function nav(id, el){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  currentPage=id;
+
+  const titles={
+    dashboard:['OVERVIEW <span class="accent">DASHBOARD</span>','Real-time cognitive load monitoring'],
+    projects:['MY <span class="accent">PROJECTS</span>','Manage your assigned projects'],
+    assign:['ASSIGN <span class="accent">TASK</span>','Assign tasks to project members'],
+    employees:['EMPLOYEE <span class="accent">MANAGEMENT</span>','View and manage all team members'],
+    tasks:['TASK <span class="accent">MANAGER</span>','Track and assign all tasks'],
+    alerts:['RISK <span class="accent">ALERTS</span>','AI-powered overload detection'],
+    optimizer:['SMART <span class="accent">OPTIMIZER</span>','Intelligent task redistribution'],
+    'emp-home':['MY <span class="accent">DASHBOARD</span>','Your cognitive load overview'],
+    'emp-tasks':['MY <span class="accent">TASKS</span>','Your active task list'],
+    'emp-projects':['MY <span class="accent">PROJECTS</span>','Projects you are part of'],
+  };
+  if(titles[id]){
+    document.getElementById('pg-title').innerHTML=titles[id][0];
+    document.getElementById('pg-sub').textContent=titles[id][1];
+  }
+
+  if(id==='dashboard')  loadDashboard();
+  if(id==='projects')   loadProjects();
+  if(id==='assign')     loadAssignPage();
+  if(id==='employees')  loadEmployees();
+  if(id==='tasks')      loadTasks();
+  if(id==='optimizer')  loadHistory();
+  if(id==='emp-home')   renderEmpHome();
+  if(id==='emp-tasks')  renderEmpTasks();
+  if(id==='emp-projects') renderEmpProjects();
+}
+
+function refreshCurrent(){ nav(currentPage, document.querySelector('.nav-item.active')); }
+
+/* ══════════════════════════════════════
+   MANAGER FUNCTIONS
+══════════════════════════════════════ */
+
+/* ─── DASHBOARD ─── */
+let _dashLoading = false;
+async function loadDashboard(){
+  if(_dashLoading) return;
+  _dashLoading = true;
+  try{
+    const res = await fetch(`${API}/dashboard/summary/?manager_id=${currentUser.id}`);
+    if(!res.ok){ throw new Error(`HTTP ${res.status}`); }
+    const d = await res.json();
+
+    document.getElementById('s-emps').textContent  = d.total_employees  ?? '—';
+    document.getElementById('s-tasks').textContent = d.active_tasks      ?? '—';
+    document.getElementById('s-risk').textContent  = d.high_risk_count   ?? '—';
+    document.getElementById('s-projs').textContent = d.my_projects        ?? '—';
+    document.getElementById('s-avg').textContent   = d.avg_cli            ?? '—';
+
+    buildRiskList(d.at_risk || []);
+    const nb = document.getElementById('nav-alert-count');
+    if(nb) nb.textContent = d.high_risk_count || 0;
+
+    if(d.chart_data && d.chart_data.length){
+      buildChart(d.chart_data, d.chart_data.map(e=>({cognitive_load: e.cognitive_load})));
+    } else {
+      document.getElementById('load-chart').innerHTML='<div class="empty"><div class="empty-ico">📊</div>No employees yet</div>';
+    }
+  } catch(e){
+    console.error('Dashboard error:', e);
+    document.getElementById('load-chart').innerHTML='<div class="empty"><div class="empty-ico">⚠️</div>Failed — click Refresh</div>';
+  } finally {
+    _dashLoading = false;
+  }
+}
+
+function buildChart(emps,loads){
+  const wrap=document.getElementById('load-chart');
+  document.getElementById('chart-lbl').textContent=`${emps.length} employees`;
+  if(!emps.length){ wrap.innerHTML='<div class="empty"><div class="empty-ico">📊</div>No employees</div>'; return; }
+
+  // Collect raw scores
+  const scores = emps.map((e,i) => (loads[i]?.cognitive_load ?? e.cognitive_load) ?? 0);
+
+  // Normalize: scale bars relative to max score so bars are always visible.
+  // Min bar height = 8% of chart, max = 100%. If all zero, show flat bars.
+  const maxScore = Math.max(...scores, 1);
+  const MIN_BAR_PCT = 8; // minimum visible bar height (%)
+
+  wrap.innerHTML = emps.map((e,i) => {
+    const score  = scores[i];
+    const color  = lc(score);
+    const name   = e.name.split(' ')[0];
+    const status = e.status || '';
+    // Normalize height: bar fills proportionally, minimum 8% so 0-load bars are still visible
+    const barH   = Math.round(MIN_BAR_PCT + ((score / maxScore) * (100 - MIN_BAR_PCT)));
+    return `<div class="bar-col" style="flex:0 0 32px;min-width:32px;cursor:pointer" onclick="showBarDetail(${e.id},'${e.name}',${score},'${status}')">
+      <div class="bar" style="height:${barH}%;background:${color};box-shadow:0 0 8px ${color}66;border-radius:3px 3px 0 0;transition:opacity 0.2s" onmouseover="this.style.opacity=0.75" onmouseout="this.style.opacity=1" title="${e.name}: ${score}%"></div>
+      <div class="bar-lbl" style="font-size:8px;margin-top:3px">${name.substring(0,5)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function showBarDetail(empId, empName, cliScore, status){
+  // Fetch projects for this employee
+  try{
+    const projects = await fetch(`${API}/employee/${empId}/projects/`).then(r=>r.json());
+    const projNames = projects.length ? projects.map(p=>p.name).join(', ') : 'No projects';
+    const color = lc(cliScore);
+    toast(`👤 ${empName} | CLI: ${cliScore}% | ${status || ''} | Projects: ${projNames}`, 'info');
+  } catch(e){
+    toast(`👤 ${empName} | CLI: ${cliScore}%`, 'info');
+  }
+}
+
+function buildRiskList(risk){
+  const wrap=document.getElementById('risk-list');
+  if(!risk.length){ wrap.innerHTML='<div class="empty"><div class="empty-ico">✅</div>All safe!</div>'; return; }
+  wrap.innerHTML=risk.map(r=>`
+    <div class="risk-item">
+      <div><div style="font-weight:700;font-size:14px">${r.name}</div><div style="font-family:var(--mono);font-size:9px;color:var(--muted)">ID: ${r.employee_id}</div></div>
+      <div style="text-align:right"><div style="font-family:var(--display);font-size:18px;font-weight:900;color:var(--danger)">${r.load}%</div><span class="badge badge-high">▲ HIGH RISK</span></div>
+    </div>`).join('');
+}
+
+/* ─── PROJECTS ─── */
+async function loadProjects(){
+  const wrap=document.getElementById('proj-list');
+  wrap.innerHTML='<div class="empty"><span class="spin"></span>Loading...</div>';
+  try{
+    const projects = await fetch(`${API}/manager/${currentUser.id}/projects/`).then(r=>r.json());
+    document.getElementById('proj-count-badge').textContent=`${projects.length} projects`;
+    if(!projects.length){ wrap.innerHTML='<div class="empty"><div class="empty-ico">📁</div>No projects assigned yet</div>'; return; }
+
+    wrap.innerHTML = projects.map(p=>`
+      <div class="proj-card" onclick="showProjectDetail(${p.id})">
+        <div class="proj-name">${p.name}</div>
+        <div class="proj-desc">${p.description||'No description'}</div>
+        <div class="proj-meta">
+          <span class="badge badge-purple">📁 PROJECT #${p.id}</span>
+          <span class="badge badge-info">👥 ${p.member_count} Members</span>
+          <span class="badge badge-low">● ${p.status.toUpperCase()}</span>
+        </div>
+      </div>`).join('');
+  } catch(e){ wrap.innerHTML='<div class="empty">❌ Failed to load projects</div>'; }
+}
+
+async function showProjectDetail(projId){
+  const detail=document.getElementById('proj-detail');
+  detail.innerHTML='<div class="empty"><span class="spin"></span>Loading...</div>';
+  try{
+    // Get project members from existing endpoint
+    const members = await fetch(`${API}/projects/${projId}/members/`).then(r=>r.json());
+    // Get project info from the list we already loaded
+    const projList = await fetch(`${API}/manager/${currentUser.id}/projects/`).then(r=>r.json());
+    const p = projList.find(x=>x.id===projId) || {name:'Project #'+projId, description:'', status:'active', member_count:members.length};
+    detail.innerHTML=`
+      <div style="margin-bottom:16px">
+        <div style="font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:1px;margin-bottom:4px">${p.name}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${p.description||'—'}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="badge badge-info">👥 ${members.length} Members</span>
+          <span class="badge badge-low">● ${p.status.toUpperCase()}</span>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:10px;border-top:1px solid var(--border);padding-top:14px">TEAM MEMBERS</div>
+      ${members.length ? members.map(m=>`
+        <div class="member-row">
+          <div>
+            <div style="font-weight:700;font-size:13px">${m.name}</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px">${m.role} · #${m.id}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:var(--display);font-size:16px;font-weight:900;color:${lc(m.cognitive_load)}">${m.cognitive_load}%</div>
+            ${statusBadge(m.status)}
+          </div>
+        </div>`).join('') : '<div class="empty"><div class="empty-ico">👤</div>No members yet</div>'}`;
+  } catch(e){
+    detail.innerHTML='<div class="empty">❌ Failed to load project</div>';
+  }
+}
+
+/* ─── ASSIGN TASK PAGE ─── */
+async function loadAssignPage(){
+  // Populate project dropdown
+  try{
+    const projects = await fetch(`${API}/manager/${currentUser.id}/projects/`).then(r=>r.json());
+    const sel=document.getElementById('at-proj');
+    sel.innerHTML='<option value="">— Select Project —</option>' +
+      projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  } catch(e){}
+}
+
+async function loadProjectMembers(){
+  const projId=document.getElementById('at-proj').value;
+  const empSel=document.getElementById('at-emp');
+  const preview=document.getElementById('at-member-preview');
+  empSel.innerHTML='<option value="">— Select Member —</option>';
+  preview.innerHTML='';
+  if(!projId) return;
+  try{
+    const members = await fetch(`${API}/projects/${projId}/members/`).then(r=>r.json());
+    empSel.innerHTML='<option value="">— Select Member —</option>' +
+      members.map(m=>`<option value="${m.id}">${m.name} (${m.role}) — CLI: ${m.cognitive_load}%</option>`).join('');
+    empSel.onchange = () => showMemberPreview(members, parseInt(empSel.value));
+  } catch(e){}
+}
+
+function showMemberPreview(members, empId){
+  const m=members.find(x=>x.id===empId);
+  const preview=document.getElementById('at-member-preview');
+  if(!m){ preview.innerHTML=''; return; }
+  const color=lc(m.cognitive_load);
+  preview.innerHTML=`
+    <div style="background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:700;font-size:14px">${m.name}</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px">${m.role} · ${m.active_tasks} active tasks</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:var(--display);font-size:24px;font-weight:900;color:${color}">${m.cognitive_load}%</div>
+        ${statusBadge(m.status)}
+      </div>
+    </div>`;
+}
+
+async function assignProjectTask(){
+  const projId     = document.getElementById('at-proj').value;
+  const empId      = document.getElementById('at-emp').value;
+  const title      = document.getElementById('at-title').value.trim();
+  const complexity = parseFloat(document.getElementById('at-complexity').value);
+  const deadline   = document.getElementById('at-deadline').value;
+  const status     = document.getElementById('at-status').value;
+  const emergency  = document.getElementById('at-emergency').value==='true';
+  const resultEl   = document.getElementById('at-result');
+
+  if(!projId||!empId||!title||isNaN(complexity)){
+    toast('Fill all required fields','err'); return;
+  }
+
+  resultEl.innerHTML='<div style="font-family:var(--mono);font-size:11px;color:var(--muted)"><span class="spin"></span> Assigning...</div>';
+
+  try{
+    const res = await fetch(`${API}/assign_task/`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({project_id:parseInt(projId), assigned_to:parseInt(empId), title, complexity, deadline:deadline||null, status, emergency_flag:emergency})
+    });
+    const d = await res.json();
+    if(!res.ok){ toast(d.detail||d.error||'Failed','err'); resultEl.innerHTML=''; return; }
+
+    const color=lc(d.new_cli);
+    resultEl.innerHTML=`
+      <div style="background:rgba(0,255,157,0.06);border:1px solid rgba(0,255,157,0.2);border-radius:10px;padding:16px;animation:pageIn 0.3s ease">
+        <div style="font-family:var(--display);font-size:11px;color:var(--neon2);letter-spacing:2px;margin-bottom:10px">✅ TASK ASSIGNED</div>
+        <div style="font-weight:700;margin-bottom:6px">${d.task_title}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Updated CLI for ${d.assigned_to}:</div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="font-family:var(--display);font-size:28px;font-weight:900;color:${color}">${d.new_cli}%</div>
+          ${statusBadge(d.new_status)}
+        </div>
+      </div>`;
+    toast(d.message,'ok');
+    document.getElementById('at-title').value='';
+    document.getElementById('at-complexity').value='';
+    document.getElementById('at-deadline').value='';
+  } catch(e){ toast('Failed to assign task','err'); resultEl.innerHTML=''; }
+}
+
+/* ─── EMPLOYEES ─── */
+async function loadEmployees(){
+  const wrap=document.getElementById('emp-wrap');
+  try{
+    const [emps, summary] = await Promise.all([
+      fetch(`${API}/employees/`).then(r=>r.json()),
+      fetch(`${API}/dashboard/summary/?manager_id=${currentUser.id}`).then(r=>r.json())
+    ]);
+    document.getElementById('emp-badge').textContent=`${emps.length} records`;
+    if(!emps.length){ wrap.innerHTML='<div class="empty" style="padding:40px"><div class="empty-ico">👤</div>No employees yet</div>'; return; }
+
+    // Build safe id → load map — no index misalignment possible
+    const loadMap={};
+    (summary.chart_data||[]).forEach(c=>{ loadMap[c.id]={cognitive_load:c.cognitive_load, status:c.status}; });
+
+    wrap.innerHTML=`<table class="tbl">
+      <thead><tr><th>Employee</th><th>Capability</th><th>Performance</th><th>Delay Score</th><th>Cognitive Load</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      ${emps.map(e=>{
+        const load=loadMap[e.id]||{cognitive_load:0,status:'Low Load'};
+        const score=load.cognitive_load; const color=lc(score);
+        return `<tr>
+          <td><div class="emp-nm">${e.name}</div><div class="emp-rl">${e.role} · #${e.id}${e.userid?` · ${e.userid}`:''}</div></td>
+          <td><span style="font-family:var(--mono);font-weight:700;font-size:15px;color:var(--neon)">${e.capability_score}</span></td>
+          <td><span style="font-family:var(--mono);font-weight:700;font-size:15px;color:var(--neon4)">${e.performance_rating}</span></td>
+          <td><span style="font-family:var(--mono);font-weight:700;font-size:15px;color:var(--neon3)">${e.delay_history_score}</span></td>
+          <td><div class="loadbar-wrap"><div class="loadbar-track"><div class="loadbar-fill" style="width:${score}%;background:${color};box-shadow:0 0 6px ${color}"></div></div><div class="loadbar-num">${score}%</div></div></td>
+          <td>${statusBadge(load.status)}</td>
+          <td><button class="btn btn-ghost" style="font-size:9px;padding:5px 10px" onclick="document.getElementById('opt-id').value=${e.id};nav('optimizer',document.querySelectorAll('.nav-item')[7])">OPTIMIZE</button></td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`;
+  } catch(e){ wrap.innerHTML='<div class="empty" style="padding:40px">❌ Failed to load</div>'; }
+}
+
+/* ─── TASKS ─── */
+async function loadTasks(){
+  const wrap=document.getElementById('task-wrap');
+  try{
+    const [tasks,emps] = await Promise.all([
+      fetch(`${API}/tasks/`).then(r=>r.json()),
+      fetch(`${API}/employees/`).then(r=>r.json())
+    ]);
+    const empMap={};
+    emps.forEach(e=>empMap[e.id]={name:e.name,role:e.role});
+    document.getElementById('task-badge').textContent=`${tasks.length} records`;
+    if(!tasks.length){ wrap.innerHTML='<div class="empty" style="padding:40px"><div class="empty-ico">📋</div>No tasks yet</div>'; return; }
+    wrap.innerHTML=`<table class="tbl">
+      <thead><tr><th>Task</th><th>Complexity</th><th>Emergency</th><th>Status</th><th>Assigned To</th></tr></thead>
+      <tbody>
+      ${tasks.map(t=>{
+        const emp=empMap[t.assigned_to];
+        return `<tr>
+          <td><div class="emp-nm">${t.title}</div><div class="emp-rl">ID: ${t.id}${t.deadline?` · Due: ${t.deadline}`:''}${t.project_id?` · Proj #${t.project_id}`:''}</div></td>
+          <td><div class="loadbar-wrap"><div class="loadbar-track"><div class="loadbar-fill" style="width:${t.complexity*10}%;background:var(--neon4);box-shadow:0 0 6px var(--neon4)"></div></div><div class="loadbar-num">${t.complexity}/10</div></div></td>
+          <td>${t.emergency_flag?'<span class="badge badge-high">⚠ EMERGENCY</span>':'<span class="badge badge-low">NORMAL</span>'}</td>
+          <td><span class="badge ${t.status==='active'?'badge-info':t.status==='done'?'badge-low':'badge-mod'}">${t.status.toUpperCase()}</span></td>
+          <td><div style="font-weight:700;font-size:13px">${emp?emp.name:'EMP #'+t.assigned_to}</div><div style="font-family:var(--mono);font-size:10px;color:var(--muted)">${emp?emp.role+' · #'+t.assigned_to:''}</div></td>
+        </tr>`;}).join('')}
+      </tbody></table>`;
+  } catch(e){ wrap.innerHTML='<div class="empty" style="padding:40px">❌ Failed to load tasks</div>'; }
+}
+
+/* ─── CREATE EMPLOYEE ─── */
+async function createEmployee(){
+  const body={name:document.getElementById('fn').value.trim(),role:document.getElementById('fr').value.trim(),capability_score:parseFloat(document.getElementById('fc').value),performance_rating:parseFloat(document.getElementById('fp').value),delay_history_score:parseFloat(document.getElementById('fd').value)};
+  if(!body.name||!body.role||isNaN(body.capability_score)||isNaN(body.performance_rating)||isNaN(body.delay_history_score)){ toast('Please fill all fields','err'); return; }
+  try{
+    const res=await fetch(`${API}/employees/`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await res.json();
+    toast(`Employee "${d.name}" created! ID: ${d.id}`,'ok');
+    closeModal('emp');
+    ['fn','fr','fc','fp','fd'].forEach(id=>document.getElementById(id).value='');
+    loadDashboard(); loadEmployees();
+  } catch(e){ toast('Failed to create employee','err'); }
+}
+
+/* ─── CREATE TASK ─── */
+async function createTask(){
+  const body={title:document.getElementById('tt').value.trim(),complexity:parseFloat(document.getElementById('tc').value),assigned_to:parseInt(document.getElementById('ta').value),status:document.getElementById('ts').value,emergency_flag:document.getElementById('te').value==='true'};
+  if(!body.title||isNaN(body.complexity)||isNaN(body.assigned_to)){ toast('Please fill all fields','err'); return; }
+  try{
+    const res=await fetch(`${API}/tasks/`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await res.json();
+    toast(`Task "${d.title}" created!`,'ok');
+    closeModal('task'); loadTasks(); loadDashboard();
+  } catch(e){ toast('Failed to create task','err'); }
+}
+
+/* ─── ALERTS ─── */
+async function generateAlerts(){
+  toast('Scanning all employees for risks...','info');
+  try{
+    const res=await fetch(`${API}/generate_alerts/`,{method:'POST'});
+    const raw=await res.json();
+    // API returns a plain array, not {alerts:[...]}
+    const d = Array.isArray(raw) ? raw : (raw.alerts || []);
+    const feed=document.getElementById('alert-feed');
+    const riskList=document.getElementById('risk-list');
+    if(!d.length){
+      toast('All employees are safe!','ok');
+      const safe='<div class="empty"><div class="empty-ico">✅</div>All safe!</div>';
+      if(feed) feed.innerHTML=safe;
+      if(riskList) riskList.innerHTML=safe;
+      const nb=document.getElementById('nav-alert-count'); if(nb) nb.textContent='0';
+      // ✅ BUG FIX: Sync dashboard stat cards even when all clear
+      loadDashboard();
+      return;
+    }
+    toast(`${d.length} alert(s) generated!`,'err');
+    const nb=document.getElementById('nav-alert-count'); if(nb) nb.textContent=d.length;
+    const html=d.map(a=>{
+      const isHigh=a.risk_level?.toLowerCase().includes('high');
+      const color=isHigh?'var(--danger)':'var(--warn)';
+      return `<div class="alert-card" style="--ac:${color}">
+        <div class="ac-name"><span>${a.employee_name}</span><span class="badge ${isHigh?'badge-high':'badge-mod'}">${a.risk_level}</span></div>
+        <div class="ac-msg">Cognitive load: ${a.cognitive_load}%</div>
+        <div class="ac-sug">◈ ${a.suggestion}</div>
+      </div>`;
+    }).join('');
+    if(feed) feed.innerHTML=html;
+    if(riskList) riskList.innerHTML=d.map(a=>`
+      <div class="risk-item">
+        <div><div style="font-weight:700;font-size:14px">${a.employee_name}</div><div style="font-family:var(--mono);font-size:9px;color:var(--muted)">Load: ${a.cognitive_load}%</div></div>
+        <span class="badge badge-high">▲ HIGH RISK</span>
+      </div>`).join('');
+    // ✅ BUG FIX: Sync dashboard stat cards after alert generation
+    // so High Risk count and chart reflect the latest scan result
+    loadDashboard();
+  } catch(e){ toast('Alert scan failed','err'); }
+}
+
+async function checkEmpAlerts(){
+  const id=document.getElementById('alrt-id').value;
+  if(!id){ toast('Enter an employee ID','err'); return; }
+  try{
+    const alerts=await fetch(`${API}/alerts/employee/${id}`).then(r=>r.json());
+    const wrap=document.getElementById('emp-alrt-res');
+    if(!alerts.length){ wrap.innerHTML='<div style="font-family:var(--mono);font-size:11px;color:var(--neon2);margin-top:8px;padding:8px;background:rgba(0,255,157,0.05);border-radius:6px;border:1px solid rgba(0,255,157,0.15)">✓ No alerts</div>'; return; }
+    wrap.innerHTML=alerts.map(a=>`<div class="alert-card" style="margin-top:8px;--ac:${a.risk_level?.includes('High')?'var(--danger)':'var(--warn)'}"><div class="ac-msg">${a.message}</div><div class="ac-sug">◈ ${a.suggestion}</div></div>`).join('');
+  } catch(e){ toast('Failed to fetch alerts','err'); }
+}
+
+async function calcCLI(){
+  const id=document.getElementById('cli-id').value;
+  if(!id){ toast('Enter employee ID','err'); return; }
+  try{
+    const d=await fetch(`${API}/cognitive_load/${id}`).then(r=>r.json());
+    const color=lc(d.cognitive_load);
+    document.getElementById('cli-res').innerHTML=`
+      <div class="cli-meter" style="margin-top:12px">
+        <div class="cli-score-row">
+          <div><div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:4px">CLI SCORE</div>
+          <div class="cli-score-num" style="color:${color};text-shadow:0 0 15px ${color}">${d.cognitive_load}%</div></div>
+          ${statusBadge(d.status)}
+        </div>
+        <div class="cli-track"><div class="cli-needle" style="left:${d.cognitive_load}%"></div></div>
+        <div class="cli-grid">
+          <div class="cli-item"><div class="cli-item-lbl">Active Tasks</div><div class="cli-item-val" style="color:var(--neon)">${d.active_tasks}</div></div>
+          <div class="cli-item"><div class="cli-item-lbl">Emergency</div><div class="cli-item-val" style="color:var(--danger)">${d.emergency_tasks}</div></div>
+          <div class="cli-item"><div class="cli-item-lbl">Avg Complexity</div><div class="cli-item-val">${d.average_complexity}</div></div>
+          <div class="cli-item"><div class="cli-item-lbl">Status</div><div class="cli-item-val" style="color:${color};font-size:10px">${d.status}</div></div>
+        </div>
+      </div>`;
+  } catch(e){ toast('Failed to calculate CLI','err'); }
+}
+
+/* ══════════════════════════════════════
+   EMPLOYEE DASHBOARD FUNCTIONS
+══════════════════════════════════════ */
+
+async function renderEmpHome(){
+  const wrap=document.getElementById('emp-home-content');
+  if(!currentUser) return;
+  wrap.innerHTML='<div class="empty"><span class="spin"></span>Loading your dashboard...</div>';
+  try{
+    const [cli, tasks, projects] = await Promise.all([
+      fetch(`${API}/cognitive_load/${currentUser.id}`).then(r=>r.json()),
+      fetch(`${API}/tasks/employee/${currentUser.id}`).then(r=>r.json()),
+      fetch(`${API}/employee/${currentUser.id}/projects/`).then(r=>r.json()),
+    ]);
+    const activeTasks = tasks.filter(t=>t.status==='active');
+    const color=lc(cli.cognitive_load);
+    wrap.innerHTML=`
+    <div class="emp-dash-load">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:10px">MY COGNITIVE LOAD INDEX</div>
+      <div class="emp-dash-score" style="color:${color};text-shadow:0 0 30px ${color}">${cli.cognitive_load}%</div>
+      <div style="margin:14px 0">${statusBadge(cli.status)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px;max-width:400px;margin-left:auto;margin-right:auto">
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">ACTIVE TASKS</div>
+          <div style="font-family:var(--display);font-size:22px;font-weight:900;color:var(--neon);margin-top:4px">${cli.active_tasks}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">PROJECTS</div>
+          <div style="font-family:var(--display);font-size:22px;font-weight:900;color:var(--neon4);margin-top:4px">${projects.length}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted)">MY ROLE</div>
+          <div style="font-size:11px;font-weight:700;color:var(--neon2);margin-top:4px">${currentUser.emp_role||'—'}</div>
+        </div>
+      </div>
+    </div>
+    <div style="font-family:var(--display);font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:12px">MY ACTIVE TASKS</div>
+    ${activeTasks.length ? activeTasks.map(t=>`
+      <div class="emp-task-card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-weight:700;font-size:14px">${t.title}</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px">
+              Complexity: ${t.complexity}/10${t.deadline?` · Due: ${t.deadline}`:''}${t.project_id?` · Project #${t.project_id}`:''}
+            </div>
+          </div>
+          <div style="text-align:right">
+            ${t.emergency_flag?'<span class="badge badge-high">⚠ EMERGENCY</span>':''}
+            <div style="margin-top:4px"><span class="badge badge-info">${t.status.toUpperCase()}</span></div>
+          </div>
+        </div>
+      </div>`).join('') : '<div class="empty"><div class="empty-ico">✅</div>No active tasks right now!</div>'}`;
+  } catch(e){
+    wrap.innerHTML='<div class="empty">❌ Could not load your dashboard. Please refresh.</div>';
+  }
+}
+
+async function renderEmpTasks(){
+  const wrap=document.getElementById('my-tasks-wrap');
+  if(!currentUser) return;
+  wrap.innerHTML='<div class="empty"><span class="spin"></span>Loading...</div>';
+  try{
+    const tasks = await fetch(`${API}/tasks/employee/${currentUser.id}`).then(r=>r.json());
+    document.getElementById('my-task-badge').textContent=`${tasks.length} tasks`;
+    if(!tasks.length){ wrap.innerHTML='<div class="empty"><div class="empty-ico">✅</div>No active tasks!</div>'; return; }
+    wrap.innerHTML=tasks.map(t=>`
+      <div class="emp-task-card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-weight:700;font-size:14px">${t.title}</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px">
+              ID: ${t.id} · Complexity: ${t.complexity}/10${t.deadline?` · Due: ${t.deadline}`:''}${t.project_id?` · Project #${t.project_id}`:''}
+            </div>
+          </div>
+          <div style="text-align:right">
+            ${t.emergency_flag?'<span class="badge badge-high" style="margin-bottom:4px;display:block">⚠ EMERGENCY</span>':''}
+            <span class="badge badge-info">${t.status.toUpperCase()}</span>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <div class="loadbar-track" style="height:4px">
+            <div class="loadbar-fill" style="width:${t.complexity*10}%;background:var(--neon4);box-shadow:0 0 6px var(--neon4)"></div>
+          </div>
+        </div>
+      </div>`).join('');
+  } catch(e){ wrap.innerHTML='<div class="empty">❌ Could not load. Please refresh.</div>'; }
+}
+
+async function renderEmpProjects(){
+  const wrap=document.getElementById('my-projects-wrap');
+  if(!currentUser) return;
+  wrap.innerHTML='<div class="empty"><span class="spin"></span>Loading...</div>';
+  try{
+    const projects = await fetch(`${API}/employee/${currentUser.id}/projects/`).then(r=>r.json());
+    if(!projects.length){ wrap.innerHTML='<div class="empty"><div class="empty-ico">📁</div>Not assigned to any projects yet</div>'; return; }
+    wrap.innerHTML=projects.map(p=>`
+      <div class="proj-card">
+        <div class="proj-name">📁 ${p.name}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${p.description||''}</div>
+        <div style="font-family:var(--mono);font-size:9px;color:var(--neon4);margin-top:6px">My Role: ${p.role_in_project||'Member'}</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <span class="badge badge-purple">PROJECT #${p.id}</span>
+          <span class="badge badge-low">● ${p.status.toUpperCase()}</span>
+        </div>
+      </div>`).join('');
+  } catch(e){ wrap.innerHTML='<div class="empty">❌ Could not load. Please refresh.</div>'; }
+}
+
+/* ══════════════════════════════════════
+   OPTIMIZER FUNCTIONS
+══════════════════════════════════════ */
+
+async function loadCandidates(){
+  const id=document.getElementById('opt-id').value;
+  if(!id){ toast('Enter employee ID','err'); return; }
+  overloadedEmpId=parseInt(id);
+  selectedTask=null; selectedCandidate=null;
+  document.getElementById('opt-main-result').innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--mono);font-size:12px"><span class="spin"></span>LOADING CANDIDATES...</div>';
+  document.getElementById('opt-confirm-area').innerHTML='';
+  document.getElementById('opt-final-result').innerHTML='';
+
+  try{
+    const d=await fetch(`${API}/optimizer/candidates/${id}`).then(r=>r.json());
+    if(d.error){ toast(d.error,'err'); document.getElementById('opt-main-result').innerHTML=''; return; }
+    const emp=d.overloaded_employee;
+    const empColor=lc(emp.cognitive_load);
+
+    let html=`
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="ptdot" style="background:var(--danger);box-shadow:0 0 8px var(--danger)"></span> OVERLOADED EMPLOYEE</div>
+          <span class="badge badge-high">⚠ ${emp.ml_prediction}</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+            <div style="font-family:var(--display);font-size:36px;font-weight:900;color:${empColor};text-shadow:0 0 20px ${empColor}">${emp.cognitive_load}%</div>
+            <div><div style="font-weight:700;font-size:16px">${emp.name}</div><div style="font-family:var(--mono);font-size:10px;color:var(--muted)">${emp.role} · ID: ${emp.id}</div></div>
+          </div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:10px">STEP 1 — SELECT TASK TO REASSIGN</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            ${d.tasks.map(t=>`
+              <div class="task-pick-card" id="task-card-${t.id}" onclick="pickTask(${JSON.stringify(t).replace(/"/g,'&quot;')})">
+                <div style="font-weight:700;font-size:13px">${t.title}</div>
+                <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px">Complexity: ${t.complexity}/10${t.deadline?` · Due: ${t.deadline}`:''}</div>
+                ${t.emergency_flag?'<span class="badge badge-high" style="margin-top:6px">⚠ EMERGENCY</span>':''}
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="ptdot" style="background:var(--neon2);box-shadow:0 0 8px var(--neon2)"></span> STEP 2 — SELECT CANDIDATE</div>
+          <span class="badge badge-info">${d.candidates.length} candidates ranked</span>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${d.candidates.map((c,i)=>{
+              const cc=lc(c.cognitive_load);
+              return `<div class="candidate-card" id="cand-${c.id}" onclick="pickCandidate(${JSON.stringify(c).replace(/"/g,'&quot;')})">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div class="candidate-rank">${i+1}</div>
+                  <div style="flex:1">
+                    <div style="font-weight:700;font-size:14px">${c.name}</div>
+                    <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px">${c.role} · ${c.active_tasks} tasks</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div style="font-family:var(--display);font-size:20px;font-weight:900;color:${cc}">${c.cognitive_load}%</div>
+                    <div style="margin-top:2px">${c.skill_compatible?'<span class="badge badge-low">✓ SKILL MATCH</span>':'<span class="badge badge-mod">≈ FALLBACK</span>'}</div>
+                  </div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('opt-main-result').innerHTML=html;
+  } catch(e){ toast('Failed to load candidates. Please try again.','err'); document.getElementById('opt-main-result').innerHTML=''; }
+}
+
+function pickTask(task){
+  selectedTask=task;
+  document.querySelectorAll('.task-pick-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('task-card-'+task.id)?.classList.add('selected');
+  toast(`Task selected: ${task.title}`,'info');
+  updateConfirmPanel();
+}
+
+function pickCandidate(cand){
+  selectedCandidate=cand;
+  document.querySelectorAll('.candidate-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('cand-'+cand.id)?.classList.add('selected');
+  toast(`Candidate selected: ${cand.name}`,'info');
+  updateConfirmPanel();
+}
+
+function updateConfirmPanel(){
+  const area=document.getElementById('opt-confirm-area');
+  if(!selectedTask||!selectedCandidate){
+    area.innerHTML=`<div class="step-hint">◈ SELECT A TASK AND A CANDIDATE TO CONTINUE</div>`;
+    return;
+  }
+  area.innerHTML=`
+    <div class="confirm-panel">
+      <div style="font-family:var(--display);font-size:13px;letter-spacing:2px;color:var(--neon4);margin-bottom:16px">⚡ CONFIRM REASSIGNMENT</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:12px">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px">TASK</div>
+          <div style="font-weight:700">${selectedTask.title}</div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px">Complexity: ${selectedTask.complexity}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:12px">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px">TO EMPLOYEE</div>
+          <div style="font-weight:700">${selectedCandidate.name}</div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px">Current CLI: ${selectedCandidate.cognitive_load}%</div>
+        </div>
+      </div>
+      <button id="confirm-btn" class="btn btn-solid" style="width:100%;padding:12px;font-size:13px" onclick="confirmReassign()">✅ CONFIRM REASSIGN</button>
+    </div>`;
+}
+
+async function confirmReassign(){
+  const btn=document.getElementById('confirm-btn');
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spin"></span> PROCESSING...'; }
+  try{
+    const res=await fetch(`${API}/do_reassign/`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({task_id:selectedTask.id, from_emp_id:overloadedEmpId, to_emp_id:selectedCandidate.id, note:'Manager reassignment via TaskIQ optimizer'})
+    });
+    const d=await res.json();
+    if(d.error){ toast(d.error,'err'); if(btn){btn.disabled=false;btn.innerHTML='✅ CONFIRM REASSIGN';} return; }
+
+    const fromCli=d.from_employee.new_cli;
+    const toCli=d.to_employee.new_cli;
+
+    document.getElementById('opt-final-result').innerHTML=`
+      <div style="background:linear-gradient(135deg,rgba(0,255,157,0.08),rgba(0,212,255,0.05));border:1px solid rgba(0,255,157,0.3);border-radius:14px;padding:20px;animation:pageIn 0.35s ease">
+        <div style="font-family:var(--display);font-size:13px;letter-spacing:2px;color:var(--neon2);margin-bottom:16px">✅ REASSIGNMENT COMPLETE</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:14px">
+            <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px">FROM — UPDATED CLI</div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:8px">${d.from_employee.name}</div>
+            <div class="loadbar-track" style="height:6px"><div class="loadbar-fill" style="width:${fromCli.cognitive_load}%;background:${lc(fromCli.cognitive_load)};box-shadow:0 0 6px ${lc(fromCli.cognitive_load)}"></div></div>
+            <div style="font-family:var(--mono);font-size:11px;color:${lc(fromCli.cognitive_load)};margin-top:6px;font-weight:700">${fromCli.cognitive_load}%</div>
+            <div style="margin-top:4px">${statusBadge(fromCli.status)}</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:14px">
+            <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px">TO — UPDATED CLI</div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:8px">${d.to_employee.name}</div>
+            <div class="loadbar-track" style="height:6px"><div class="loadbar-fill" style="width:${toCli.cognitive_load}%;background:${lc(toCli.cognitive_load)};box-shadow:0 0 6px ${lc(toCli.cognitive_load)}"></div></div>
+            <div style="font-family:var(--mono);font-size:11px;color:${lc(toCli.cognitive_load)};margin-top:6px;font-weight:700">${toCli.cognitive_load}%</div>
+            <div style="margin-top:4px">${statusBadge(toCli.status)}</div>
+          </div>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--neon2);margin-bottom:14px">◈ ${d.message}</div>
+        <button class="btn btn-ghost" style="width:100%" onclick="resetOptimizer()">🔄 REASSIGN ANOTHER</button>
+      </div>`;
+    document.getElementById('opt-confirm-area').innerHTML='';
+    toast('Task reassigned & saved!','ok');
+    loadDashboard(); loadHistory();
+    selectedTask=null; selectedCandidate=null;
+  } catch(e){ toast('Reassign failed. Check server.','err'); if(btn){btn.disabled=false;btn.innerHTML='✅ CONFIRM REASSIGN';} }
+}
+
+async function loadHistory(){
+  const wrap=document.getElementById('reassign-history');
+  try{
+    const d=await fetch(`${API}/reassign_history/`).then(r=>r.json());
+    if(!d.length){ wrap.innerHTML='<div class="empty"><div class="empty-ico">📜</div>No reassignments yet</div>'; return; }
+    wrap.innerHTML=`<table class="tbl">
+      <thead><tr><th>Task</th><th>From</th><th>To</th><th>Date</th><th>Note</th></tr></thead>
+      <tbody>
+      ${d.map(h=>`<tr>
+        <td><div class="emp-nm">${h.task_title}</div><div class="emp-rl">Task #${h.task_id}</div></td>
+        <td><span style="color:var(--danger);font-weight:700">${h.from_name}</span><div class="emp-rl">ID: ${h.from_employee_id}</div></td>
+        <td><span style="color:var(--neon2);font-weight:700">${h.to_name}</span><div class="emp-rl">ID: ${h.to_employee_id}</div></td>
+        <td><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${h.reassigned_at}</span></td>
+        <td><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${h.note||'—'}</span></td>
+      </tr>`).join('')}
+      </tbody></table>`;
+  } catch(e){ wrap.innerHTML='<div class="empty">Failed to load history</div>'; }
+}
+
+async function overallRisk(){
+  const wrap=document.getElementById('or-result');
+  wrap.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--mono);font-size:12px"><span class="spin"></span>SCANNING...</div>';
+  try{
+    const d=await fetch(`${API}/overall_risk/`).then(r=>r.json());
+    if(!d.length){
+      wrap.innerHTML=`<div style="background:rgba(0,255,157,0.06);border:1px solid rgba(0,255,157,0.2);border-radius:10px;padding:18px;text-align:center"><div style="font-size:28px;margin-bottom:8px">🎉</div><div style="font-family:var(--display);font-size:11px;color:var(--neon2);letter-spacing:2px">ALL CLEAR</div><div style="font-size:12px;color:var(--muted);margin-top:6px">No overloaded employees</div></div>`;
+      toast('All clear! No overloaded employees.','ok'); return;
+    }
+    wrap.innerHTML=d.map(r=>`
+      <div class="or-item">
+        <div><div style="font-weight:700;font-size:14px">${r.name}</div><div style="font-family:var(--mono);font-size:9px;color:var(--muted)">EMPLOYEE #${r.employee_id}</div></div>
+        <div style="text-align:right"><div style="font-family:var(--display);font-size:20px;font-weight:900;color:var(--danger)">${r.load}%</div><span class="badge badge-high">▲ OVERLOADED</span></div>
+      </div>`).join('');
+    toast(`${d.length} overloaded employee(s) detected!`,'err');
+  } catch(e){ wrap.innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:11px">✗ Scan failed</div>'; }
+}
+
+function resetOptimizer(){
+  document.getElementById('opt-main-result').innerHTML='';
+  document.getElementById('opt-confirm-area').innerHTML='';
+  document.getElementById('opt-final-result').innerHTML='';
+  document.getElementById('opt-id').value='';
+  selectedTask=null; selectedCandidate=null; overloadedEmpId=null;
+}
+</script>
+</body>
+</html>
